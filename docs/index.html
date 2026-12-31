@@ -3,32 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123c35">
+  <meta name="theme-color" content="#f5f4ff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://benjamin-lam.de http://localhost:8001; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
   <title>Bingo – gemeinsam spielen</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script src="config.js"></script>
   <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="./" aria-label="Bingo Startseite"><span aria-hidden="true">●</span> Bingo</a>
-    <p>Gemeinsam spielen. Zahl für Zahl.</p>
+    <a class="brand" href="./" aria-label="Bingo Startseite"><span aria-hidden="true"></span>Bingo</a>
+    <p>75 Kugeln · 5 × 5 Felder</p>
   </header>
   <main>
     <section id="home" class="panel home-panel">
-      <p class="eyebrow">Das Online-Bingospiel</p>
-      <h1>Bereit für eine Runde?</h1>
-      <p class="intro">Die Spielleitung zieht die Zahlen. Für eine eigene Karte trittst du mit der Spiel-ID bei.</p>
-      <button id="create-game" class="button button-primary" type="button">Spiel als Spielleitung erstellen</button>
-      <div class="divider"><span>oder mitspielen</span></div>
+      <div class="balls" aria-hidden="true">
+        <span><b>B</b></span><span><b>I</b></span><span><b>N</b></span><span><b>G</b></span><span><b>O</b></span>
+      </div>
+      <h1>Spiel mit!</h1>
+      <p class="intro">Mit der Spiel-ID bekommst du deine Karte.</p>
       <form id="join-form" class="join-form">
         <label for="game-id-input">Spiel-ID</label>
         <input id="game-id-input" name="game_id" autocomplete="off" maxlength="6" pattern="[A-HJ-NP-Z2-9a-hj-np-z]{6}" placeholder="z. B. B7K4MT" required>
         <label for="player-name">Dein Anzeigename <span>(optional)</span></label>
         <input id="player-name" name="name" autocomplete="nickname" maxlength="80" placeholder="Spieler">
-        <button class="button button-secondary" type="submit">Spiel beitreten</button>
+        <button class="button button-secondary" type="submit">Spiel beitreten <span aria-hidden="true">→</span></button>
       </form>
+      <div class="divider"><span>oder</span></div>
+      <button id="create-game" class="button button-light" type="button">Als Spielleitung starten</button>
+      <p class="hint">Du ziehst die Zahlen und spielst ohne eigene Karte.</p>
     </section>
 
     <section id="game-view" class="game-view" hidden>
@@ -75,8 +78,6 @@
     </section>
     <div id="notice" class="notice" role="status" aria-live="polite"></div>
   </main>
-  <footer>
-    <p>Viel Glück und gute Unterhaltung!</p>
-  </footer>
+
 </body>
 </html>

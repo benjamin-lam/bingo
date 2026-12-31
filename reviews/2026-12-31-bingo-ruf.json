@@ -1,1 +1,1 @@
-{"frontend":"passed","docs":"passed","chromium_two_sessions":"passed","speech_audio":"untested","php_no_realpath_cache":534,"php_config_symlink":"intermittent failure"}
+{"redesign_chromium":"passed","frontend":"passed","docs":"passed","chromium_two_sessions":"passed","speech_audio":"untested","php_no_realpath_cache":534,"php_config_symlink":"intermittent failure"}
