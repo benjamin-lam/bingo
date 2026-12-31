@@ -1,14 +1,45 @@
 <?php
 declare(strict_types=1);
 
-$appPath = (string) (getenv('BINGO_APP_PATH') ?: dirname(__DIR__));
-require_once rtrim($appPath, DIRECTORY_SEPARATOR) . '/src/Game.php';
-
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
-$origins = array_filter(array_map('trim', explode(',', (string) getenv('BINGO_CORS_ORIGINS'))));
+try {
+    $settings = [];
+    $configPath = dirname(__DIR__, 3) . '/private/config.php';
+    if ((!getenv('BINGO_APP_PATH') || !getenv('BINGO_DB_PATH') || !getenv('BINGO_CORS_ORIGINS'))
+        && basename(__DIR__) === 'api' && basename(dirname(__DIR__)) === 'bingo'
+        && file_exists($configPath)) {
+        $documentRoot = realpath((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
+        $resolvedConfig = realpath($configPath);
+        if ($documentRoot === false || $resolvedConfig === false
+            || $resolvedConfig === $documentRoot
+            || str_starts_with($resolvedConfig, rtrim($documentRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException('Die Konfiguration muss außerhalb des Webroots liegen.');
+        }
+        $settings = require $resolvedConfig;
+        if (!is_array($settings)) {
+            throw new RuntimeException('Die Konfiguration muss ein Array zurückgeben.');
+        }
+    }
+    foreach (['app_path', 'db_path', 'cors_origins'] as $key) {
+        if (isset($settings[$key]) && !is_string($settings[$key])) {
+            throw new RuntimeException('Ungültiger Konfigurationswert.');
+        }
+    }
+    $appPath = (string) (getenv('BINGO_APP_PATH') ?: ($settings['app_path'] ?? dirname(__DIR__)));
+    $databasePath = (string) (getenv('BINGO_DB_PATH') ?: ($settings['db_path'] ?? ''));
+    $corsOrigins = (string) (getenv('BINGO_CORS_ORIGINS') ?: ($settings['cors_origins'] ?? ''));
+    require_once rtrim($appPath, DIRECTORY_SEPARATOR) . '/src/Game.php';
+} catch (Throwable $exception) {
+    error_log('Bingo-API: Konfigurationsfehler (' . get_class($exception) . ')');
+    http_response_code(500);
+    echo json_encode(['error' => 'Interner Serverfehler.']);
+    exit;
+}
+
+$origins = array_filter(array_map('trim', explode(',', $corsOrigins)));
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if ($origin !== '') {
     if (!in_array($origin, $origins, true)) {
@@ -33,7 +64,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 }
 
 try {
-    $databasePath = (string) getenv('BINGO_DB_PATH');
     if ($databasePath === '') {
         throw new RuntimeException('BINGO_DB_PATH ist nicht konfiguriert.');
     }

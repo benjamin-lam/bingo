@@ -33,9 +33,12 @@ Es werden weder Composer, SSH, Cronjobs noch zusätzliche Dienste benötigt.
    BINGO_CORS_ORIGINS=https://benjamin-lam.github.io
    ```
 
-   Siehe auch [config.example](config.example). Falls der Tarif keine
-   Umgebungsvariablen unterstützt, frage den Hoster nach PHP-FPM-/Apache-
-   Einstellungen. Lege Werte nicht in öffentlich abrufbaren Dateien ab.
+   Siehe auch [config.example](config.example). Alternativ kann bei der
+   netcup-Verzeichnisstruktur die [private PHP-Konfiguration](config.php.example)
+   als `/benjamin-lam.de/private/config.php` verwendet werden; Details stehen
+   in der [Installationsanleitung](../SERVER-INSTALLATION.md). Gesetzte
+   Umgebungsvariablen haben Vorrang. Lege Werte nicht in öffentlich abrufbaren
+   Dateien ab.
 5. Setze in `/docs/config.js` die API-Basisadresse (ohne `index.php`) auf
    `https://benjamin-lam.de/bingo/api/`.
 6. Richte GitHub Pages erst ein, wenn der veröffentlichbare Stand in den

@@ -1,0 +1,8 @@
+<?php
+declare(strict_types=1);
+
+return [
+    'app_path' => '/benjamin-lam.de/private',
+    'db_path' => '/benjamin-lam.de/private/data/bingo.sqlite',
+    'cors_origins' => 'https://benjamin-lam.github.io',
+];

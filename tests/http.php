@@ -1,7 +1,13 @@
 <?php
 declare(strict_types=1);
 
-function startBingoTestServer(string $directory, string $databasePath): array
+function startBingoTestServer(
+    string $directory,
+    string $databasePath,
+    ?string $publicRoot = null,
+    array $environmentOverrides = [],
+    string $requestPath = '/'
+): array
 {
     $socket = stream_socket_server('tcp://127.0.0.1:0', $errorCode, $errorMessage);
     if ($socket === false) {
@@ -10,12 +16,16 @@ function startBingoTestServer(string $directory, string $databasePath): array
     $address = stream_socket_get_name($socket, false);
     fclose($socket);
     $port = (int) substr((string) strrchr((string) $address, ':'), 1);
-    $publicRoot = dirname(__DIR__) . '/backend/public';
+    $publicRoot ??= dirname(__DIR__) . '/backend/public';
     $environment = getenv();
     if (!is_array($environment)) $environment = [];
     $environment['BINGO_APP_PATH'] = dirname(__DIR__) . '/backend';
     $environment['BINGO_DB_PATH'] = $databasePath;
     $environment['BINGO_CORS_ORIGINS'] = 'https://frontend.example.test';
+    foreach ($environmentOverrides as $key => $value) {
+        if ($value === null) unset($environment[$key]);
+        else $environment[$key] = $value;
+    }
     if (PHP_OS_FAMILY !== 'Windows') $environment['PHP_CLI_SERVER_WORKERS'] = '4';
     $command = [PHP_BINARY, '-d', 'memory_limit=64M', '-S', '127.0.0.1:' . $port, '-t', $publicRoot];
     $process = proc_open(
@@ -28,7 +38,7 @@ function startBingoTestServer(string $directory, string $databasePath): array
     if (!is_resource($process)) throw new RuntimeException('PHP-HTTP-Testserver konnte nicht gestartet werden.');
     fclose($pipes[0]);
 
-    $url = 'http://127.0.0.1:' . $port . '/';
+    $url = 'http://127.0.0.1:' . $port . $requestPath;
     $deadline = microtime(true) + 10;
     do {
         $connection = @fsockopen('127.0.0.1', $port, $errorCode, $errorMessage, 0.1);
@@ -205,6 +215,67 @@ function runBingoHttpTests(string $directory): void
         if (is_resource($errorServer)) {
             proc_terminate($errorServer);
             proc_close($errorServer);
+        }
+    }
+
+    $hosting = $directory . '/hosting';
+    $webRoot = $hosting . '/httpdocs';
+    $private = $hosting . '/private';
+    mkdir($webRoot . '/bingo/api', 0700, true);
+    mkdir($private . '/src', 0700, true);
+    mkdir($private . '/data', 0700, true);
+    copy(dirname(__DIR__) . '/backend/public/index.php', $webRoot . '/bingo/api/index.php');
+    copy(dirname(__DIR__) . '/backend/src/Game.php', $private . '/src/Game.php');
+    $configuration = [
+        'app_path' => $private,
+        'db_path' => $private . '/data/game.sqlite',
+        'cors_origins' => 'https://frontend.example.test',
+    ];
+    $configPath = $private . '/config.php';
+    file_put_contents($configPath, "<?php\nreturn " . var_export($configuration, true) . ";\n");
+    [$fileServer, $fileUrl] = startBingoTestServer(
+        $directory,
+        $private . '/data/game.sqlite',
+        $webRoot,
+        ['BINGO_APP_PATH' => null, 'BINGO_DB_PATH' => null, 'BINGO_CORS_ORIGINS' => null],
+        '/bingo/api/'
+    );
+    try {
+        $preflight = bingoHttpRequest($fileUrl, 'OPTIONS', '', 'https://frontend.example.test');
+        check($preflight['status'] === 204, 'Private Konfiguration erlaubt den konfigurierten CORS-Origin');
+        $created = bingoHttpRequest($fileUrl, 'POST', '{"action":"create"}', 'https://frontend.example.test');
+        check($created['status'] === 200, 'Spielerstellung funktioniert mit privater Konfigurationsdatei');
+        check(is_file($private . '/data/game.sqlite'), 'Datenbank aus privater Konfiguration wird außerhalb des Webroots angelegt');
+        file_put_contents($configPath, "<?php\nreturn 'invalid';\n");
+        check(bingoHttpRequest($fileUrl, 'POST', '{"action":"create"}')['status'] === 500, 'Ungültige private Konfiguration wird abgelehnt');
+        unlink($configPath);
+        file_put_contents($webRoot . '/exposed-config.php', "<?php\nreturn [];\n");
+        if (!symlink($webRoot . '/exposed-config.php', $configPath)) {
+            throw new RuntimeException('Symlink für Konfigurationstest konnte nicht erstellt werden.');
+        }
+        check(bingoHttpRequest($fileUrl, 'POST', '{"action":"create"}')['status'] === 500, 'Konfiguration im Webroot wird auch über Symlinks abgelehnt');
+    } finally {
+        if (is_resource($fileServer)) {
+            proc_terminate($fileServer);
+            proc_close($fileServer);
+        }
+    }
+    unlink($configPath);
+    file_put_contents($configPath, "<?php\nreturn " . var_export($configuration, true) . ";\n");
+    [$overrideServer, $overrideUrl] = startBingoTestServer(
+        $directory,
+        $private . '/data/game.sqlite',
+        $webRoot,
+        ['BINGO_APP_PATH' => null, 'BINGO_DB_PATH' => null, 'BINGO_CORS_ORIGINS' => 'https://override.example.test'],
+        '/bingo/api/'
+    );
+    try {
+        check(bingoHttpRequest($overrideUrl, 'OPTIONS', '', 'https://override.example.test')['status'] === 204, 'Umgebungsvariable hat Vorrang vor privater Konfiguration');
+        check(bingoHttpRequest($overrideUrl, 'OPTIONS', '', 'https://frontend.example.test')['status'] === 403, 'Überschriebener CORS-Origin wird nicht freigegeben');
+    } finally {
+        if (is_resource($overrideServer)) {
+            proc_terminate($overrideServer);
+            proc_close($overrideServer);
         }
     }
 }
