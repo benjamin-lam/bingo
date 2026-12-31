@@ -115,7 +115,7 @@ function runBingoHttpTests(string $directory): void
         check(bingoHttpHeader($create['headers'], 'Access-Control-Allow-Origin') === 'https://frontend.example.test', 'HTTP-Antwort enthält den erlaubten CORS-Origin');
         $gameId = strtolower($created['game_id']);
         $adminToken = $created['token'];
-        for ($index = 0; $index < 4; $index++) {
+        for ($index = 0; $index < 2; $index++) {
             check(bingoHttpRequest($url, 'POST', json_encode(['action' => 'create'], JSON_THROW_ON_ERROR), 'https://frontend.example.test')['status'] === 200, 'Spielerstellung bleibt innerhalb des öffentlichen Limits möglich');
         }
         check(bingoHttpRequest($url, 'POST', json_encode(['action' => 'create'], JSON_THROW_ON_ERROR), 'https://frontend.example.test')['status'] === 429, 'Öffentliche Spielerstellung erhält nach dem eigenen Limit HTTP 429');

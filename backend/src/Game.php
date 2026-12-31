@@ -17,7 +17,8 @@ final class BingoGame
 
     private const MAX_PLAYERS = 30;
     private const MAX_STORED_GAMES = 100;
-    private const GAME_TTL_SECONDS = 2592000;
+    private const GAME_TTL_SECONDS = 48 * 3600;
+    private const FINISHED_TTL_SECONDS = 24 * 3600;
     private const MAX_RATE_LIMIT_ENTRIES = 10000;
 
     public function __construct(string $databasePath)
@@ -106,11 +107,14 @@ final class BingoGame
             return;
         }
 
-        if ($action === 'create' || $action === 'join') {
-            $limits[] = [
-                'key' => 'ip:' . $addressHash . ':' . $action,
-                'limit' => $action === 'create' ? 5 : 60,
-            ];
+        if ($action === 'create') {
+            $limits[] = ['key' => 'create-hour:' . $addressHash, 'limit' => 3, 'hourly' => true];
+            $limits[] = ['key' => 'create-hour:global', 'limit' => 20, 'hourly' => true];
+            $this->consumeRateLimits($limits, $now);
+            return;
+        }
+        if ($action === 'join') {
+            $limits[] = ['key' => 'ip:' . $addressHash . ':join', 'limit' => 60];
             $this->consumeRateLimits($limits, $now);
             return;
         }
@@ -161,8 +165,10 @@ final class BingoGame
         $adminToken = bin2hex(random_bytes(32));
         $now = time();
         $created = $this->transaction(function () use ($adminToken, $now): ?array {
-            $cleanup = $this->db->prepare('DELETE FROM games WHERE updated_at < ?');
-            $cleanup->execute([$now - self::GAME_TTL_SECONDS]);
+            $cleanup = $this->db->prepare(
+                "DELETE FROM games WHERE updated_at <= ? OR (status = 'finished' AND updated_at <= ?)"
+            );
+            $cleanup->execute([$now - self::GAME_TTL_SECONDS, $now - self::FINISHED_TTL_SECONDS]);
             $gameCount = (int) $this->db->query('SELECT COUNT(*) FROM games')->fetchColumn();
             if ($gameCount >= self::MAX_STORED_GAMES) {
                 return null;
@@ -638,6 +644,19 @@ final class BingoGame
 
             foreach ($limits as $limit) {
                 $entry = $entries[$limit['key']] ?? null;
+                // Both rolling quotas share the lock. Only commit after every check passes.
+                if (!empty($limit['hourly'])) {
+                    $times = array_values(array_filter(
+                        $entry['times'] ?? [], static fn (int $time): bool => $time > $now - 3600
+                    ));
+                    if (count($times) >= $limit['limit']) {
+                        $minutes = max(1, (int) ceil((min($times) + 3600 - $now) / 60));
+                        throw new ApiError("Zu viele neue Spiele. Versuche es in etwa $minutes Min. erneut.", 429);
+                    }
+                    $times[] = $now;
+                    $entries[$limit['key']] = ['window_start' => $now, 'count' => count($times), 'times' => $times];
+                    continue;
+                }
                 if (is_array($entry)
                     && (int) $entry['window_start'] > $now - 60
                     && (int) $entry['count'] >= $limit['limit']) {
@@ -646,6 +665,7 @@ final class BingoGame
             }
             foreach ($limits as $limit) {
                 $entry = $entries[$limit['key']] ?? null;
+                if (!empty($limit['hourly'])) continue;
                 if (!is_array($entry) || (int) $entry['window_start'] <= $now - 60) {
                     $entries[$limit['key']] = ['window_start' => $now, 'count' => 1];
                 } else {

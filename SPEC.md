@@ -10,7 +10,7 @@
 - Bingo ist eine vollständige horizontale, vertikale oder diagonale Linie einschließlich des Freifelds.
 - Nach einem gültigen Bingo endet die Runde. Die Spielleitung kann eine neue Runde vorbereiten; Mitspielende und Spiel-ID bleiben erhalten und Karten werden neu verteilt.
 - Die Spielleitung kann eine laufende Runde auch manuell ohne Gewinner beenden. Alle Mitspielenden sehen das Rundenende; anschließend kann die Spielleitung eine neue Runde vorbereiten. Dabei bleiben Spiel-ID und Mitspielende erhalten und Karten werden neu verteilt.
-- Pro Spiel sind höchstens 30 Mitspielende zulässig; die Spielleitung zählt nicht mit. Insgesamt werden höchstens 100 Spiele gespeichert. Abgelaufene Spiele ohne Zustandsänderung seit 30 Tagen werden beim Erstellen eines Spiels bereinigt.
+- Pro Spiel sind höchstens 30 Mitspielende zulässig; die Spielleitung zählt nicht mit. Insgesamt werden höchstens 100 Spiele gespeichert. Beim Erstellen werden beendete Spiele nach 24 Stunden und alle anderen nach 48 Stunden ohne Zustandsänderung samt Spielern entfernt.
 
 ## API und Berechtigungen
 
@@ -29,7 +29,7 @@ eigenen Token ausschließlich lokal im Browser.
 
 Spiel-IDs werden an der API-Grenze getrimmt und in Großbuchstaben normalisiert.
 Rate-Limits unterscheiden öffentliche Aktionen, authentifizierte
-Statusabfragen und Schreibaktionen: pro Quell-IP gelten 5 Spielerstellungen,
+Statusabfragen und Schreibaktionen. In den letzten 60 Minuten sind höchstens drei Erstellungsanfragen je IP und 20 insgesamt zulässig. Pro Quell-IP gelten
 60 Beitritte, 1.800 Statusabfragen und 1.200 Schreibaktionen je Minute; dazu
 kommen 45 Statusabfragen bzw. 120 Schreibaktionen je Token und Minute. Eine
 zusätzliche IP-Gesamtgrenze beträgt 3.600 Anfragen pro Minute. Fehlversuche

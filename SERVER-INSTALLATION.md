@@ -129,3 +129,7 @@ Nach dem Backend-Upload:
 ## 7. Vor öffentlichem Spielbetrieb
 
 Der getestete Anwendungsstand bestand frühere CI-Läufe und einen lokalen Testlauf. Die nach dem Merge gestarteten GitHub-Actions-Läufe meldeten `failure` beziehungsweise `action_required`; die untersuchten Läufe führten keine Jobs aus. Der reale Shared-Hosting-Tarif, seine PHP-Konfiguration, Dateirechte, Proxy-IP und Last wurden noch nicht geprüft. Vor dem Einladen vieler Mitspielender sind deshalb mindestens ein repräsentativer Test mit 30 Mitspielenden plus Spielleitung für mindestens eine Minute sowie eine manuelle Tastatur-/Screenreader-Prüfung erforderlich. Die aktuelle Produktivfreigabe bleibt bis dahin offen.
+
+## Schutz vor massenhafter Spielerstellung
+
+Die API erlaubt in gleitenden 60 Minuten drei Erstellungsanfragen je IP und 20 insgesamt. Weitere Anfragen erhalten HTTP 429. Die Bereinigung erfolgt bei der nächsten zugelassenen Spielerstellung nach 24 Stunden für beendete Spiele und nach 48 Stunden Inaktivität für alle anderen. Höchstens 100 Spiele bleiben gespeichert. Das Limit schützt nicht vollständig vor länger anhaltendem Missbrauch.

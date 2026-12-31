@@ -320,7 +320,7 @@ try {
         $parallelTokenHash = hash('sha256', $parallelToken);
         check(($rateLimitState['token:' . $parallelTokenHash . ':state']['count'] ?? 0) === 1, 'Jeder parallele Poll bleibt im individuellen Tokenzähler erhalten');
     }
-    for ($index = 0; $index < 5; $index++) {
+    for ($index = 0; $index < 3; $index++) {
         $rateGame->rateLimit('198.51.100.10', 'create', now: $firstPoll + 200);
     }
     expectApiError(
@@ -361,6 +361,21 @@ try {
     check(count(array_filter($joinResults, static fn (array $result): bool => !$result['ok'] && $result['http_status'] === 409)) === 1, 'Ein 31. gleichzeitiger Beitritt wird abgewiesen');
     check(count($capacityGame->state($capacityCreated['game_id'], $capacityCreated['token'])['players']) === 30, 'Die Spielleitung zählt nicht zu den 30 Mitspielenden');
 
+    mkdir($directory . '/hourly', 0700);
+    $hourly = new BingoGame($directory . '/hourly/game.sqlite');
+    foreach ([0, 100, 200] as $offset) {
+        $hourly->rateLimit('192.0.2.1', 'create', now: 10000 + $offset);
+    }
+    expectApiError(fn () => $hourly->rateLimit('192.0.2.1', 'create', now: 13599), 429, 'IP-Limit gilt eine Stunde');
+    $hourly->rateLimit('192.0.2.1', 'create', now: 13600);
+    expectApiError(fn () => $hourly->rateLimit('192.0.2.1', 'create', now: 13601), 429, 'Nur ein Platz wurde frei');
+    for ($i = 2; $i <= 18; $i++) {
+        $hourly->rateLimit("192.0.2.$i", 'create', now: 13602);
+    }
+    expectApiError(fn () => $hourly->rateLimit('192.0.2.19', 'create', now: 13699), 429, 'Globales Stundenlimit');
+    $hourly->rateLimit('192.0.2.19', 'join', now: 13699);
+    $hourly->rateLimit('192.0.2.19', 'create', now: 13700);
+
     $gameCap = new BingoGame($directory . '/game-cap.sqlite');
     $gameIds = [];
     for ($index = 0; $index < 99; $index++) {
@@ -374,12 +389,12 @@ try {
     check(count(array_filter($createResults, static fn (array $result): bool => !$result['ok'] && $result['http_status'] === 503)) === 1, 'Konkurrierende Spielerstellung hält die globale Grenze ein');
     $capDatabase = new PDO('sqlite:' . $directory . '/game-cap.sqlite');
     $expire = $capDatabase->prepare('UPDATE games SET updated_at = ? WHERE id = ?');
-    $expire->execute([time() - 2592001, $gameIds[0]]);
+    $expire->execute([time() - 172800, $gameIds[0]]);
     $gameCap->create();
     $gameCount = (int) $capDatabase->query('SELECT COUNT(*) FROM games')->fetchColumn();
     check($gameCount === 100, 'Abgelaufene Spiele werden beim Anlegen entfernt und die Grenze bleibt bei 100');
     expectApiError(fn () => $gameCap->create(), 503, 'Mehr als 100 gespeicherte Spiele werden verhindert');
-    $expire->execute([time() - 2592001, $gameIds[1]]);
+    $expire->execute([time() - 172800, $gameIds[1]]);
     do {
         $legacyGameId = strtoupper(bin2hex(random_bytes(3)));
         $exists = $capDatabase->prepare('SELECT 1 FROM games WHERE id = ?');
@@ -394,6 +409,16 @@ try {
     $expiredCount->execute([$gameIds[1]]);
     check((int) $expiredCount->fetchColumn() === 0, 'Bereinigung wird auch bei weiterhin überschrittener Altbestandsgrenze festgeschrieben');
     check((int) $capDatabase->query('SELECT COUNT(*) FROM games')->fetchColumn() === 100, 'Überfüllter Altbestand wird nach Bereinigung auf 100 Spiele begrenzt');
+
+    $age = $capDatabase->prepare('UPDATE games SET status = ?, updated_at = ? WHERE id = ?');
+    $age->execute(['finished', time() - 86400, $gameIds[2]]);
+    $age->execute(['finished', time() - 86000, $gameIds[3]]);
+    $age->execute(['playing', time() - 90000, $gameIds[4]]);
+    $gameCap->create();
+    foreach ([2 => 0, 3 => 1, 4 => 1] as $index => $expected) {
+        $expiredCount->execute([$gameIds[$index]]);
+        check((int) $expiredCount->fetchColumn() === $expected, 'Löschfrist nach Spielstatus ' . $index);
+    }
 
     $pathRoot = $directory . '/path-tests';
     $webRoot = $pathRoot . '/public';
