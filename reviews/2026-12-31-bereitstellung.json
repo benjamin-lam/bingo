@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-31",
+  "application": {
+    "stabilization_pr": 3,
+    "main_pr": 1,
+    "main_merge_commit": "3214dee405025afb3910899e13bf7c8e2d269c28"
+  },
+  "verification": {
+    "previous_ci": "passed on identical application tree",
+    "local_php_assertions": 527,
+    "frontend_and_documentation_tests": "passed",
+    "zip_integrity": "passed",
+    "post_merge_ci": "failure or action_required; investigated runs executed no jobs; cause unconfirmed"
+  },
+  "pages": {
+    "status": "blocked",
+    "reason": "GitHub API returned HTTP 403 Resource not accessible by integration",
+    "intended_branch": "main",
+    "intended_path": "/docs"
+  },
+  "backend": {
+    "upload": "not verified",
+    "production_approval": false,
+    "outstanding": [
+      "Verify hosting, PHP configuration and private file permissions",
+      "Verify API, CORS and CSP in a real browser",
+      "Run a representative load test with 30 players and a host",
+      "Check keyboard and screen reader accessibility"
+    ]
+  }
+}

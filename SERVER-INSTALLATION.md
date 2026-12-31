@@ -2,7 +2,7 @@
 
 Diese Anleitung beschreibt die manuelle Installation des PHP-Backends und die anschließende Veröffentlichung des statischen Frontends. Das Backend und GitHub Pages sind getrennte Dienste: Pages liefert HTML/CSS/JavaScript aus; die PHP-API muss auf einem PHP-fähigen Server laufen.
 
-> **Wichtig:** Der Stabilisierungscode ist in PR [#3](https://github.com/benjamin-lam/bingo/pull/3) vorgeschlagen. Der PR ist noch nicht gemergt und es wurde nichts auf dem Server deployed. Die folgenden Schritte erst ausführen, wenn die gewünschte Version in den für Pages ausgewählten Branch übernommen wurde. Der aktuelle CI-Lauf ist erfolgreich; ein Test auf dem tatsächlichen Hosting steht noch aus.
+> **Wichtig:** Der Stabilisierungscode wurde in `main` übernommen. GitHub Pages konnte am 2026-12-31 nicht automatisch eingerichtet werden, weil der Zugriff auf die Pages-Einstellungen fehlte. Ein Server-Upload und ein Test auf dem tatsächlichen Hosting sind nicht nachgewiesen. Die Produktivfreigabe bleibt offen.
 
 ## 1. Was im ZIP enthalten ist
 
@@ -88,10 +88,10 @@ Beispiel bei anderem API-Host: `apiBaseUrl` könnte `https://api.example.de/bing
 
 Das Repository ist `benjamin-lam/bingo`; die Standard-Projektseite wäre `https://benjamin-lam.github.io/bingo/`. Die Pages-Origin für CORS bleibt dabei `https://benjamin-lam.github.io`.
 
-1. Zuerst muss die gewünschte Anwendungsversion in dem Branch liegen, von dem Pages veröffentlichen soll. Der aktuelle PR zielt auf `copilot/develop-bingo-game`; er muss zunächst von einem Repository-Maintainer geprüft und gemergt werden. Der PR wird durch diese Anleitung **nicht** automatisch gemergt.
+1. Stelle sicher, dass die gewünschte Anwendungsversion in `main` liegt.
 2. Öffne auf GitHub das Repository **Settings → Pages**.
 3. Unter **Build and deployment** wähle **Deploy from a branch**.
-4. Wähle als Branch den Branch, in dem die veröffentlichbare Version tatsächlich liegt, und als Ordner **`/docs`**, dann speichere. Für einen Test nach dem Merge in den aktuellen Entwicklungsbranch wäre das `copilot/develop-bingo-game`. Für den späteren Regelbetrieb ist normalerweise `main` geeigneter, sobald die geprüfte Version auch dorthin übernommen wurde.
+4. Wähle den Branch **`main`** und den Ordner **`/docs`**, dann speichere.
 5. Warte, bis GitHub Pages die Seite bereitstellt, und öffne die angezeigte URL. Prüfe, dass die Bingo-Startseite geladen wird und keine CSP-Fehler in der Browserkonsole erscheinen.
 
 GitHub Pages führt PHP nicht aus. Das Backend muss unabhängig davon auf dem Hosting laufen, HTTPS verwenden und unter der in `docs/config.js` eingetragenen API-Adresse erreichbar sein.
@@ -107,4 +107,4 @@ Nach dem Backend-Upload:
 
 ## 7. Vor öffentlichem Spielbetrieb
 
-Der CI-Lauf besteht, aber der reale Shared-Hosting-Tarif, seine PHP-Konfiguration, Dateirechte, Proxy-IP und Last wurden noch nicht geprüft. Vor dem Einladen vieler Mitspielender sind deshalb mindestens ein repräsentativer Test mit 30 Mitspielenden plus Spielleitung für mindestens eine Minute sowie eine manuelle Tastatur-/Screenreader-Prüfung erforderlich. Die aktuelle Produktivfreigabe bleibt bis dahin offen.
+Der getestete Anwendungsstand bestand frühere CI-Läufe und einen lokalen Testlauf. Die nach dem Merge gestarteten GitHub-Actions-Läufe meldeten `failure` beziehungsweise `action_required`; die untersuchten Läufe führten keine Jobs aus. Der reale Shared-Hosting-Tarif, seine PHP-Konfiguration, Dateirechte, Proxy-IP und Last wurden noch nicht geprüft. Vor dem Einladen vieler Mitspielender sind deshalb mindestens ein repräsentativer Test mit 30 Mitspielenden plus Spielleitung für mindestens eine Minute sowie eine manuelle Tastatur-/Screenreader-Prüfung erforderlich. Die aktuelle Produktivfreigabe bleibt bis dahin offen.
