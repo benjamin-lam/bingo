@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-31",
+  "change": "Private PHP configuration outside the webroot, with environment variables taking precedence",
+  "tests": [
+    "Private configuration and CORS",
+    "HTTP game creation and private SQLite database",
+    "Environment variable precedence",
+    "Invalid configuration rejected",
+    "Configuration symlink into webroot rejected"
+  ],
+  "hosting_verified": false,
+  "production_approved": false
+}

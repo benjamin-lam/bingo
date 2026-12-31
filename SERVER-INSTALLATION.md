@@ -2,16 +2,24 @@
 
 Diese Anleitung beschreibt die manuelle Installation des PHP-Backends und die anschließende Veröffentlichung des statischen Frontends. Das Backend und GitHub Pages sind getrennte Dienste: Pages liefert HTML/CSS/JavaScript aus; die PHP-API muss auf einem PHP-fähigen Server laufen.
 
+Für das netcup-Hosting mit Webroot `/benjamin-lam.de/httpdocs` kann die
+Konfiguration in `/benjamin-lam.de/private/config.php` liegen. Die Datei
+`private/config.php` aus dem ZIP enthält die dazu passenden Beispielwerte.
+Die automatische Suche setzt den API-Pfad `/httpdocs/bingo/api/index.php`
+und das private Verzeichnis neben `httpdocs` voraus.
+
 > **Wichtig:** Der Stabilisierungscode wurde in `main` übernommen. GitHub Pages konnte am 2026-12-31 nicht automatisch eingerichtet werden, weil der Zugriff auf die Pages-Einstellungen fehlte. Ein Server-Upload und ein Test auf dem tatsächlichen Hosting sind nicht nachgewiesen. Die Produktivfreigabe bleibt offen.
 
 ## 1. Was im ZIP enthalten ist
 
-Das Server-Installations-ZIP enthält nur die beiden Backend-Dateien und diese Anleitung:
+Das Server-Installations-ZIP enthält die beiden Backend-Dateien, eine
+Beispielkonfiguration und diese Anleitung:
 
 ```text
 bingo-server-installation/
 ├── README.md
 ├── private/
+│   ├── config.php
 │   ├── src/Game.php
 │   └── data/                 (leer; hier liegt später die SQLite-Datei)
 └── public/
@@ -24,7 +32,7 @@ Voraussetzungen beim Hoster:
 
 - PHP 8.2 oder neuer mit `pdo_sqlite` und `json`
 - `flock`, PHP-`proc_open` wird nur für die Tests benötigt
-- HTTPS, ein beschreibbares privates Datenverzeichnis und konfigurierbare PHP-Umgebungsvariablen
+- HTTPS und ein beschreibbares privates Datenverzeichnis
 - FTP/SFTP oder der Dateimanager des Hosting-Kontrollpanels
 
 ## 2. Backend per FTP/SFTP installieren
@@ -49,7 +57,20 @@ Beispielhafte Zielstruktur:
 5. Stelle sicher, dass PHP die private Datei lesen und das Verzeichnis `data/` beschreiben kann. Als Ausgangspunkt eignen sich private Verzeichnisse mit `700` oder `750`, die PHP-Datei mit `640` oder `600` (abhängig vom PHP-Benutzer) und öffentliche Ordner/Dateien mit üblichen restriktiven Leserechten. **Niemals pauschal `777` verwenden.** Die Anwendung setzt Datenbank-, SQLite-Sidecar- und Rate-Limit-Dateien auf `0600`; der Hoster muss das unterstützen.
 6. Die URL `https://benjamin-lam.de/bingo/api/` muss auf `index.php` zeigen. Wenn der Hoster Verzeichnis-URLs nicht automatisch auf `index.php` routet, frage nach einer sicheren PHP-Index-Konfiguration.
 
-## 3. PHP-Umgebungsvariablen setzen
+## 3. Private Konfigurationsdatei oder PHP-Umgebungsvariablen
+
+Für das netcup-Beispiel:
+
+1. Lade `private/config.php` aus dem ZIP nach `/benjamin-lam.de/private/config.php`.
+2. Kontrolliere die darin angegebenen absoluten Pfade und den Frontend-Origin.
+3. Die Datei muss außerhalb des Webroots liegen und für PHP lesbar, aber für
+   Unbefugte nicht les- oder schreibbar sein. Je nach PHP-Benutzer eignen sich
+   `600` oder `640`. Verwende niemals `777`.
+4. Prüfe, dass weder die Datei noch das private Verzeichnis über das Web
+   erreichbar sind. Auch andere Domains oder Aliase dürfen nicht darauf zeigen.
+
+Alternativ können PHP-Umgebungsvariablen verwendet werden. Bereits gesetzte
+Variablen haben Vorrang vor den Werten der privaten Konfigurationsdatei.
 
 Trage diese Variablen im Hosting-Kontrollpanel für PHP-FPM/Apache ein. Passe die Beispielpfade an dein Konto an:
 
@@ -64,7 +85,7 @@ BINGO_CORS_ORIGINS=https://benjamin-lam.github.io
 - `BINGO_CORS_ORIGINS` enthält den **Origin des Frontends**, nicht den API-Host. Für die Standard-GitHub-Pages-Adresse ist das `https://benjamin-lam.github.io` (ohne `/bingo/` und ohne abschließenden Pfad).
 - Falls du später eine eigene Domain für GitHub Pages verwendest, trage deren HTTPS-Origin ein. Bei mehreren Frontend-Origins sind sie komma-separiert einzutragen. Keine Wildcard verwenden.
 
-Lege diese Werte nicht in einer öffentlich abrufbaren PHP-, JavaScript- oder `.env`-Datei ab. Der private Ordner und die Datenbank müssen außerhalb des Webroots liegen. Nicht konfigurierte oder ungeprüfte `X-Forwarded-For`-Header werden nicht verwendet; falls ein Proxy vorgeschaltet ist, muss der Hoster `REMOTE_ADDR` sicher setzen.
+Lege diese Werte nicht in einer öffentlich abrufbaren PHP-, JavaScript- oder `.env`-Datei ab. Der private Ordner und die Datenbank müssen außerhalb des Webroots liegen. Die automatische Suche nach `private/config.php` funktioniert nur bei der oben genannten Verzeichnisstruktur; für andere Strukturen die Umgebungsvariablen verwenden. Nicht konfigurierte oder ungeprüfte `X-Forwarded-For`-Header werden nicht verwendet; falls ein Proxy vorgeschaltet ist, muss der Hoster `REMOTE_ADDR` sicher setzen.
 
 ## 4. API-Verbindung und CSP abstimmen
 
