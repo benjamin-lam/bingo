@@ -2,6 +2,9 @@
 
 Stand: 2026-11-21. Die JSON-Entsprechung liegt in [TODO.json](TODO.json). Aufgaben-IDs sind in beiden Dateien stabil und identisch; erledigte Arbeit bleibt hier sichtbar.
 
+Die Angaben zu Branches und Deployment unten sind historisch. Der spätere Stand
+ist im [Bereitstellungsbericht](reviews/2026-12-31-bereitstellung.md) festgehalten.
+
 ## Offen
 
 - [ ] STAB-TODO-004 (open): Auf dem tatsächlichen Shared Hosting Umgebungsvariablen, Verzeichnisrouting, private DB-/Rate-Limit-Pfade, `REMOTE_ADDR` hinter Proxies sowie einen mindestens einminütigen repräsentativen 30-Spieler- plus Spielleitungs-Pollinglauf prüfen.
