@@ -19,6 +19,9 @@
     players: document.querySelector('#players-list'),
     playerCount: document.querySelector('#player-count'),
     cardSection: document.querySelector('#card-section'),
+    call: document.querySelector('#call'),
+    voice: document.querySelector('#voice'),
+    speak: document.querySelector('#speak'),
     card: document.querySelector('#bingo-card'),
     message: document.querySelector('#game-message')
   };
@@ -93,16 +96,50 @@
     home.hidden = false;
   }
 
+  const letters = 'BINGO';
+  const formatBall = n => letters[Math.floor((n - 1) / 15)] + ' ' + n;
+  let round;
+  let checking = false;
+
+  refs.call.addEventListener('click', async () => {
+    if (checking || refs.call.disabled) return;
+    checking = true;
+    refs.call.disabled = true;
+    refs.call.textContent = 'Karte wird geprüft …';
+    try {
+      await act('bingo');
+    } finally {
+      checking = false;
+      refs.call.textContent = 'BINGO!';
+      refs.call.disabled = refs.call.hidden;
+    }
+  });
+
   async function act(action, extra = {}) {
     refs.message.textContent = '';
+    const current = session;
+    const calledRound = round;
     try {
       const result = await request(action, {
         game_id: session.gameId,
         token: session.token,
         ...extra
       });
-      if (result.number) showNotice(`Neue Zahl: ${result.number}`);
-      if (result.valid) refs.message.textContent = `BINGO! ${result.winner} hat gewonnen.`;
+      if (session !== current) return;
+      if (result.number) {
+        const ball = formatBall(result.number);
+        showNotice(`Neue Zahl: ${ball}`);
+        if (!refs.voice.hidden && refs.speak.checked) {
+          const speech = new SpeechSynthesisUtterance(ball.replace(' ', ', '));
+          speech.lang = 'de-DE';
+          window.speechSynthesis.speak(speech);
+        }
+      }
+      if (result.valid) {
+        saveSession({ ...current, wonRound: calledRound });
+        lastRenderedSnapshot = null;
+        refs.message.textContent = `BINGO! ${result.winner} hat gewonnen.`;
+      }
       await refresh();
     } catch (error) {
       refs.message.textContent = errorMessage(error);
@@ -138,9 +175,11 @@
         : 'Die Runde wurde ohne Gewinner beendet.';
       refs.actions.append(winner);
       addAction('Neue Runde vorbereiten', 'new_round', 'button button-secondary');
-    } else if (state.game.role === 'player' && state.game.status === 'playing') {
-      addAction('BINGO! Reihe melden', 'bingo', 'button button-secondary');
     }
+    const playing = state.game.status === 'playing';
+    refs.call.hidden = !playing || !state.card;
+    refs.call.disabled = checking || refs.call.hidden;
+    refs.voice.hidden = !playing || state.game.role !== 'admin' || !window.speechSynthesis;
     if (state.game.status === 'finished' && !state.game.winner) {
       message = 'Die Runde wurde ohne Gewinner beendet.';
     } else if (state.game.role === 'player' && state.game.status === 'finished') {
@@ -152,6 +191,14 @@
     setText(refs.message, message);
   }
 
+  function winningLine(state, marked, drawn) {
+    if (!state.game.winner || session.wonRound !== state.game.round) return new Set();
+    const indices = [0, 1, 2, 3, 4];
+    const lines = indices.flatMap(i => [state.card[i], state.card.map(column => column[i])]);
+    lines.push(indices.map(i => state.card[i][i]), indices.map(i => state.card[i][4 - i]));
+    return new Set(lines.find(line => line.every(n => n === null || (marked.has(n) && drawn.has(n)))));
+  }
+
   function renderCard(state) {
     refs.cardSection.hidden = !state.card;
     const tableHead = refs.card.querySelector('thead');
@@ -159,7 +206,7 @@
     tableHead.replaceChildren();
     tableBody.replaceChildren();
     if (!state.card) return;
-    const headers = ['B', 'I', 'N', 'G', 'O'];
+    const headers = [...letters];
     const headerRow = document.createElement('tr');
     const rowHeaderHeading = document.createElement('th');
     rowHeaderHeading.scope = 'col';
@@ -180,6 +227,7 @@
     tableHead.append(headerRow);
     const marked = new Set(state.marks);
     const drawn = new Set(state.game.drawn);
+    const winning = winningLine(state, marked, drawn);
     for (let row = 0; row < 5; row++) {
       const rowElement = document.createElement('tr');
       const rowHeader = document.createElement('th');
@@ -208,6 +256,10 @@
           if (drawn.has(number)) cell.classList.add('drawn');
           if (marked.has(number)) cell.classList.add('marked');
           cell.addEventListener('click', () => act('mark', { number, marked: !marked.has(number) }));
+        }
+        if (winning.has(number)) {
+          cell.classList.add('winning');
+          cell.setAttribute('aria-label', (number === null ? 'Frei' : formatBall(number)) + ', Gewinnreihe');
         }
         tableCell.append(cell);
         rowElement.append(tableCell);
@@ -239,19 +291,20 @@
   }
 
   function render(state) {
+    round = state.game.round;
     refs.gameId.textContent = state.game.id;
     refs.roundLabel.textContent = state.game.status === 'playing' ? 'Runde läuft'
       : state.game.status === 'finished' ? 'Runde beendet' : 'Lobby';
-    refs.roundHeading.textContent = state.game.status === 'playing' ? 'Die nächste Zahl kommt!'
+    refs.roundHeading.textContent = state.game.status === 'playing' ? state.game.current_number ? 'Zuletzt gezogen' : 'Gleich geht’s los!'
       : state.game.status === 'finished' && !state.game.winner ? 'Die Runde wurde beendet'
         : state.game.status === 'finished' ? 'Das Spiel ist entschieden' : 'Wartet auf den Start';
     refs.roundNumber.textContent = `Runde ${state.game.round}`;
-    setText(refs.number, String(state.game.current_number ?? '–'));
+    setText(refs.number, state.game.current_number ? formatBall(state.game.current_number) : '–');
     refs.drawnCount.textContent = `(${state.game.drawn.length})`;
     refs.drawn.replaceChildren();
     state.game.drawn.forEach((number) => {
       const item = document.createElement('li');
-      item.textContent = String(number);
+      item.textContent = formatBall(number);
       refs.drawn.append(item);
     });
     refs.players.replaceChildren();

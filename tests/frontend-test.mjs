@@ -48,7 +48,7 @@ const selectors = [
   '#home', '#game-view', '#notice', '#game-id', '#connection-status', '#round-label',
   '#round-heading', '#round-number', '#number-display', '#actions', '#drawn-numbers',
   '#drawn-count', '#players-list', '#player-count', '#card-section', '#bingo-card',
-  '#game-message', '#create-game', '#join-form', '#copy-id', '#leave-game'
+  '#call', '#voice', '#speak', '#game-message', '#create-game', '#join-form', '#copy-id', '#leave-game'
 ];
 const elements = new Map(selectors.map((selector) => [selector, new Element()]));
 elements.get('#home').hidden = false;
@@ -122,3 +122,15 @@ assert.equal(document.activeElement.dataset.focusKey, 'cell:1');
 assert.equal(document.activeElement.attributes['aria-pressed'], 'true', 'updated marking state is announced programmatically');
 assert.equal(state.game.status, gameStatus);
 console.log('OK: Frontend DOM-/A11y-Prüfungen');
+assert.equal(elements.get('#call').disabled, false);
+state.game.drawn = [1,15,16,30,31,45,46,60,61,75];
+state.game.current_number = 75;
+await intervalCallback();
+assert.equal(elements.get('#number-display').textContent, 'O 75');
+assert.deepEqual(elements.get('#drawn-numbers').children.map(item => item.textContent),
+  ['B 1','B 15','I 16','I 30','N 31','N 45','G 46','G 60','O 61','O 75']);
+state.game.status = 'finished';
+state.game.winner = 'Lea';
+await intervalCallback();
+assert.equal(elements.get('#call').hidden, true);
+assert.match(elements.get('#game-message').textContent, /Lea hat gewonnen/);

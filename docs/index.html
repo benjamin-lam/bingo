@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#123c35">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://benjamin-lam.de http://localhost:8001; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
   <title>Bingo – gemeinsam spielen</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script src="config.js"></script>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -19,8 +19,8 @@
     <section id="home" class="panel home-panel">
       <p class="eyebrow">Das Online-Bingospiel</p>
       <h1>Bereit für eine Runde?</h1>
-      <p class="intro">Erstelle ein Spiel und lade andere mit deiner Spiel-ID ein – oder tritt einer bestehenden Runde bei.</p>
-      <button id="create-game" class="button button-primary" type="button">Neues Spiel erstellen</button>
+      <p class="intro">Die Spielleitung zieht die Zahlen. Für eine eigene Karte trittst du mit der Spiel-ID bei.</p>
+      <button id="create-game" class="button button-primary" type="button">Spiel als Spielleitung erstellen</button>
       <div class="divider"><span>oder mitspielen</span></div>
       <form id="join-form" class="join-form">
         <label for="game-id-input">Spiel-ID</label>
@@ -51,18 +51,20 @@
           </div>
           <div id="number-display" class="number-display" aria-live="polite" aria-atomic="true">–</div>
           <div id="actions" class="actions"></div>
-          <h3>Gezogene Zahlen <span id="drawn-count"></span></h3>
-          <ol id="drawn-numbers" class="drawn-numbers" aria-label="Bereits gezogene Zahlen"></ol>
+          <label id="voice" hidden><input type="checkbox" id="speak"> Ziehungen vorlesen</label>
           <section id="card-section" class="card-section" hidden>
             <h3>Deine Bingokarte</h3>
-            <p class="help-text">Tippe auf eine gezogene Zahl, um sie zu markieren.</p>
+            <p class="help-text">Markiere gezogene Zahlen. Eine Reihe waagerecht, senkrecht oder diagonal? Ruf BINGO! Die freie Mitte zählt mit.</p>
             <table id="bingo-card" class="bingo-card">
               <caption class="visually-hidden">Deine Bingokarte mit fünf Zeilen und den Spalten B, I, N, G und O</caption>
               <thead></thead>
               <tbody></tbody>
             </table>
+            <button type="button" class="button call" id="call" disabled>BINGO!</button>
           </section>
           <p id="game-message" class="message" role="status" aria-live="polite"></p>
+          <h3>Gezogene Zahlen <span id="drawn-count"></span></h3>
+          <ol id="drawn-numbers" class="drawn-numbers" aria-label="Bereits gezogene Zahlen"></ol>
         </section>
         <aside class="panel players-panel">
           <h2>Mitspielende <span id="player-count" class="count"></span></h2>
